@@ -1,0 +1,357 @@
+```python
+# 3 DAYS WEATHER FORECAST
+
+forecast_url = f"https://api.openweathermap.org/data/2.5/forecast?q={city}&appid=YOUR_API_KEY&units=metric"
+
+forecast_response = requests.get(forecast_url)
+
+forecast_data = forecast_response.json()
+
+three_day_forecast = []
+
+if forecast_response.status_code == 200:
+
+    # OpenWeather returns forecast every 3 hours
+    # We pick one forecast per day
+
+    for item in forecast_data["list"][::8]:
+
+        forecast = {
+            "date": item["dt_txt"].split(" ")[0],
+            "temperature": item["main"]["temp"],
+            "description": item["weather"][0]["description"],
+            "icon": item["weather"][0]["icon"],
+            "humidity": item["main"]["humidity"],
+            "wind": item["wind"]["speed"],
+            "pressure": item["main"]["pressure"],
+        }
+
+        three_day_forecast.append(forecast)
+
+        # Stop after 3 days
+        if len(three_day_forecast) == 3:
+            break
+```
+
+---
+
+# VERY IMPORTANT
+
+You must now also pass this into your template:
+
+Update your `render()` section to this:
+
+```python
+return render(request, "weather/index.html", {
+    "weather": weather_data,
+    "forecast": three_day_forecast,
+    "city": city
+})
+```
+
+---
+
+# FULL FLOW EXPLANATION
+
+---
+
+# Why Use Another API Endpoint?
+
+Current weather uses:
+
+```python
+/weather
+```
+
+Forecasts use:
+
+```python
+/forecast
+```
+
+because OpenWeather separates:
+
+* current weather
+* future forecasts
+
+into different endpoints.
+
+---
+
+# This Endpoint
+
+```python
+https://api.openweathermap.org/data/2.5/forecast
+```
+
+returns:
+
+```text
+5 days forecast
+every 3 hours
+```
+
+---
+
+# Example
+
+Instead of:
+
+```text
+Monday only
+Tuesday only
+Wednesday only
+```
+
+you get:
+
+```text
+Monday 3AM
+Monday 6AM
+Monday 9AM
+...
+```
+
+Many entries.
+
+---
+
+# WHY `[::8]` ?
+
+This line is extremely important:
+
+```python
+forecast_data["list"][::8]
+```
+
+---
+
+# Understanding It
+
+OpenWeather gives:
+
+```text
+8 forecasts per day
+```
+
+because:
+
+```text
+24 hours ÷ 3 hours = 8
+```
+
+---
+
+# Python Slice Syntax
+
+```python
+[::8]
+```
+
+means:
+
+```text
+Take every 8th item
+```
+
+So:
+
+```text
+0
+8
+16
+24
+```
+
+which roughly equals:
+
+* Day 1
+* Day 2
+* Day 3
+
+---
+
+# FORECAST DICTIONARY
+
+This creates a clean forecast object:
+
+```python
+forecast = {
+    "date": item["dt_txt"].split(" ")[0],
+}
+```
+
+---
+
+# Understanding `split(" ")`
+
+The API returns:
+
+```text
+2026-05-20 12:00:00
+```
+
+You only want the date:
+
+```text
+2026-05-20
+```
+
+So:
+
+```python
+.split(" ")
+```
+
+splits into:
+
+```python
+[
+   "2026-05-20",
+   "12:00:00"
+]
+```
+
+then:
+
+```python
+[0]
+```
+
+takes the first part.
+
+---
+
+# Why `append()`?
+
+```python
+three_day_forecast.append(forecast)
+```
+
+adds each forecast dictionary into the list.
+
+Final structure becomes:
+
+```python
+[
+   {...},
+   {...},
+   {...}
+]
+```
+
+---
+
+# Why `break`?
+
+Without this:
+
+```python
+if len(three_day_forecast) == 3:
+    break
+```
+
+your loop would continue through all 5 forecast days.
+
+This stops after 3 days.
+
+---
+
+# TEMPLATE CODE FOR FORECAST DISPLAY
+
+Add this BELOW your current weather section:
+
+```html
+<div class="mt-10">
+
+    <h2 class="text-2xl font-bold mb-6 text-center">
+        3-Day Forecast
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+        {% for day in forecast %}
+
+        <div class="bg-white/10 rounded-2xl p-5 text-center backdrop-blur-lg">
+
+            <p class="font-semibold mb-2">
+                {{ day.date }}
+            </p>
+
+            <img
+                src="https://openweathermap.org/img/wn/{{ day.icon }}@2x.png"
+                class="mx-auto"
+            >
+
+            <h3 class="text-3xl font-bold">
+                {{ day.temperature }}°C
+            </h3>
+
+            <p class="capitalize text-gray-300 mb-4">
+                {{ day.description }}
+            </p>
+
+            <div class="space-y-2 text-sm">
+
+                <p>
+                    Humidity: {{ day.humidity }}%
+                </p>
+
+                <p>
+                    Wind: {{ day.wind }} km/h
+                </p>
+
+                <p>
+                    Pressure: {{ day.pressure }} hPa
+                </p>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+```
+
+---
+
+# NEW CONCEPT INTRODUCED
+
+This line:
+
+```html
+{% for day in forecast %}
+```
+
+is a Django template loop.
+
+Equivalent Python logic:
+
+```python
+for day in forecast:
+```
+
+---
+
+# FLOW OF FORECAST SYSTEM
+
+```text
+User searches city
+    ↓
+Django calls forecast API
+    ↓
+API returns many 3-hour forecasts
+    ↓
+Python selects one forecast per day
+    ↓
+Data stored in list
+    ↓
+List sent to template
+    ↓
+Template loops through forecasts
+    ↓
+Forecast cards displayed
+```

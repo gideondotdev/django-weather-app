@@ -1,0 +1,860 @@
+# Understanding `views.py`
+
+Your `views.py` is the brain of the weather app.
+
+It:
+
+1. Receives user requests
+2. Gets the city name from the form
+3. Connects to the weather API
+4. Receives weather data
+5. Sends that data into the HTML template
+
+---
+
+# Full `views.py`
+
+```python
+import requests
+from django.shortcuts import render
+
+
+def home(request):
+
+    weather_data = None
+    city = ""
+
+    if request.method == "POST":
+
+        city = request.POST.get("city")
+
+        url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid=YOUR_API_KEY&units=metric"
+
+        response = requests.get(url)
+
+        data = response.json()
+
+        if response.status_code == 200:
+
+            weather_data = {
+                "city": data["name"],
+                "country": data["sys"]["country"],
+                "temperature": data["main"]["temp"],
+                "description": data["weather"][0]["description"],
+                "icon": data["weather"][0]["icon"],
+                "humidity": data["main"]["humidity"],
+                "wind": data["wind"]["speed"],
+            }
+
+    return render(request, "weather/index.html", {
+        "weather": weather_data,
+        "city": city
+    })
+```
+
+---
+
+# PART 1 — IMPORTS
+
+```python
+import requests
+```
+
+This imports the Python `requests` package.
+
+Purpose:
+
+* Allows your Django app to communicate with external APIs over the internet.
+
+Without it:
+
+* Your app cannot fetch weather data from OpenWeatherMap.
+
+Think of it as:
+
+```text
+Django App ---> Internet ---> Weather API
+```
+
+---
+
+```python
+from django.shortcuts import render
+```
+
+`render()` is a Django shortcut function.
+
+Purpose:
+
+* Loads an HTML template
+* Injects data into it
+* Returns a complete webpage to the browser
+
+---
+
+# PART 2 — THE VIEW FUNCTION
+
+```python
+def home(request):
+```
+
+This creates a Django view function named `home`.
+
+A view function:
+
+* receives a browser request
+* processes logic
+* returns a response
+
+---
+
+## What is `request`?
+
+`request` contains everything about the incoming browser request.
+
+Examples:
+
+```python
+request.method
+```
+
+Could be:
+
+```text
+GET
+POST
+```
+
+---
+
+```python
+request.POST
+```
+
+Contains submitted form data.
+
+---
+
+# PART 3 — INITIAL VARIABLES
+
+```python
+weather_data = None
+city = ""
+```
+
+These are default values.
+
+---
+
+## Why `weather_data = None`?
+
+Initially:
+
+* no city has been searched yet
+* no weather exists yet
+
+So:
+
+```python
+weather_data = None
+```
+
+means:
+
+```text
+"there is currently no weather data"
+```
+
+---
+
+## Why `city = ""`?
+
+Empty string placeholder.
+
+Before the user types:
+
+```text
+No city exists yet
+```
+
+---
+
+# PART 4 — CHECKING REQUEST TYPE
+
+```python
+if request.method == "POST":
+```
+
+This is extremely important.
+
+---
+
+# Understanding GET vs POST
+
+## GET Request
+
+Happens when:
+
+* user opens the page normally
+
+Example:
+
+```text
+http://127.0.0.1:8000/
+```
+
+No form submission yet.
+
+---
+
+## POST Request
+
+Happens when:
+
+* user submits the form
+
+Example:
+
+* user types `"London"`
+* clicks Search
+
+The form sends data to Django.
+
+---
+
+# Flow
+
+```text
+User opens page
+    ↓
+GET request
+    ↓
+Show empty weather page
+```
+
+Then:
+
+```text
+User submits city
+    ↓
+POST request
+    ↓
+Fetch weather
+```
+
+---
+
+# PART 5 — GETTING FORM DATA
+
+```python
+city = request.POST.get("city")
+```
+
+This extracts the value from:
+
+```html
+<input name="city">
+```
+
+inside the HTML form.
+
+---
+
+# Example
+
+If user types:
+
+```text
+Kampala
+```
+
+then:
+
+```python
+city = "Kampala"
+```
+
+---
+
+# Why `.get()`?
+
+Safer than:
+
+```python
+request.POST["city"]
+```
+
+because `.get()` avoids crashing if the field is missing.
+
+---
+
+# PART 6 — BUILDING THE API URL
+
+```python
+url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid=YOUR_API_KEY&units=metric"
+```
+
+This builds the API endpoint dynamically.
+
+---
+
+# Example Result
+
+If city is:
+
+```python
+city = "Kampala"
+```
+
+then URL becomes:
+
+```text
+https://api.openweathermap.org/data/2.5/weather?q=Kampala&appid=APIKEY&units=metric
+```
+
+---
+
+# API URL Breakdown
+
+| Part           | Meaning      |
+| -------------- | ------------ |
+| `q={city}`     | city name    |
+| `appid=`       | your API key |
+| `units=metric` | Celsius      |
+
+---
+
+# Why f-string?
+
+```python
+f"...{city}..."
+```
+
+injects Python variables into strings.
+
+Example:
+
+```python
+name = "John"
+
+f"Hello {name}"
+```
+
+becomes:
+
+```text
+Hello John
+```
+
+---
+
+# PART 7 — SENDING REQUEST TO API
+
+```python
+response = requests.get(url)
+```
+
+This performs an HTTP GET request.
+
+---
+
+# What Happens Internally
+
+```text
+Django App
+    ↓
+Open internet connection
+    ↓
+Send URL to OpenWeatherMap
+    ↓
+Receive weather response
+```
+
+---
+
+# PART 8 — CONVERTING JSON
+
+```python
+data = response.json()
+```
+
+APIs usually return JSON data.
+
+---
+
+# Example JSON Response
+
+```json
+{
+  "name": "Kampala",
+  "main": {
+    "temp": 25
+  },
+  "weather": [
+    {
+      "description": "light rain",
+      "icon": "10d"
+    }
+  ]
+}
+```
+
+`.json()` converts this into a Python dictionary.
+
+---
+
+# JSON → Python
+
+```json
+{
+  "name": "Kampala"
+}
+```
+
+becomes:
+
+```python
+{
+    "name": "Kampala"
+}
+```
+
+---
+
+# PART 9 — CHECKING SUCCESS
+
+```python
+if response.status_code == 200:
+```
+
+HTTP status codes:
+
+| Code | Meaning      |
+| ---- | ------------ |
+| 200  | success      |
+| 404  | not found    |
+| 500  | server error |
+
+---
+
+# Why Important?
+
+If city doesn't exist:
+
+```text
+asdfghjkl
+```
+
+API may return:
+
+```python
+404
+```
+
+Without checking:
+
+* your app may crash
+
+---
+
+# PART 10 — CREATING CLEAN DATA
+
+```python
+weather_data = {
+    "city": data["name"],
+    "country": data["sys"]["country"],
+    "temperature": data["main"]["temp"],
+}
+```
+
+This creates a simpler dictionary.
+
+---
+
+# Why Do This?
+
+The API response is huge and messy.
+
+Instead of using:
+
+```python
+data["main"]["temp"]
+```
+
+everywhere in HTML,
+you simplify it to:
+
+```python
+weather.temperature
+```
+
+inside templates.
+
+---
+
+# Nested Dictionary Access
+
+Example:
+
+```python
+data["main"]["temp"]
+```
+
+means:
+
+```text
+Inside "main"
+    get "temp"
+```
+
+---
+
+# Why `[0]` Here?
+
+```python
+data["weather"][0]["description"]
+```
+
+Because:
+
+```json
+"weather": [
+   {...}
+]
+```
+
+is a LIST.
+
+You must first access:
+
+* first item `[0]`
+
+before accessing:
+
+* `"description"`
+
+---
+
+# PART 11 — RENDERING TEMPLATE
+
+```python
+return render(request, "weather/index.html", {
+    "weather": weather_data,
+    "city": city
+})
+```
+
+This sends data into HTML.
+
+---
+
+# Render Breakdown
+
+```python
+render(
+    request,
+    template,
+    context
+)
+```
+
+---
+
+# Context Dictionary
+
+```python
+{
+    "weather": weather_data,
+    "city": city
+}
+```
+
+This transfers Python data into HTML.
+
+---
+
+# Example
+
+```python
+"city": "Kampala"
+```
+
+becomes usable in HTML:
+
+```html
+{{ city }}
+```
+
+---
+
+# TEMPLATE EXPLANATION
+
+---
+
+# FORM SECTION
+
+```html
+<form method="POST">
+```
+
+This creates a form.
+
+---
+
+# Why POST?
+
+Because:
+
+* user is sending data to server
+
+---
+
+# CSRF TOKEN
+
+```html
+{% csrf_token %}
+```
+
+Django security protection.
+
+Purpose:
+
+* prevents malicious websites from submitting forms to your app.
+
+Without it:
+
+* Django blocks POST requests.
+
+---
+
+# INPUT FIELD
+
+```html
+<input
+    type="text"
+    name="city"
+>
+```
+
+---
+
+# Why `name="city"` Matters
+
+This is how Django finds the value:
+
+```python
+request.POST.get("city")
+```
+
+The `name` attribute connects frontend → backend.
+
+---
+
+# BUTTON
+
+```html
+<button type="submit">
+```
+
+When clicked:
+
+* submits form
+* triggers POST request
+
+---
+
+# CONDITIONAL DISPLAY
+
+```html
+{% if weather %}
+```
+
+Django template logic.
+
+Meaning:
+
+```text
+Only show weather section IF weather data exists
+```
+
+---
+
+# Why Important?
+
+Without this:
+
+Before search:
+
+* page crashes trying to display empty weather data.
+
+---
+
+# DISPLAYING VARIABLES
+
+```html
+{{ weather.city }}
+```
+
+This accesses:
+
+```python
+weather_data["city"]
+```
+
+from Python.
+
+---
+
+# TEMPLATE DOT NOTATION
+
+In Django templates:
+
+```html
+{{ weather.city }}
+```
+
+means:
+
+```python
+weather["city"]
+```
+
+---
+
+# WEATHER ICON
+
+```html
+<img
+src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png"
+>
+```
+
+The API returns icon codes.
+
+Example:
+
+```python
+"10d"
+```
+
+This dynamically creates:
+
+```text
+https://openweathermap.org/img/wn/10d@2x.png
+```
+
+which displays weather icons.
+
+---
+
+# TAILWIND CLASSES EXPLAINED
+
+Example:
+
+```html
+class="text-6xl font-extrabold"
+```
+
+---
+
+# `text-6xl`
+
+Controls font size.
+
+---
+
+# `font-extrabold`
+
+Makes text very bold.
+
+---
+
+# `rounded-3xl`
+
+Large rounded corners.
+
+---
+
+# `shadow-2xl`
+
+Large shadow.
+
+---
+
+# `backdrop-filter: blur(14px)`
+
+Creates glassmorphism blur effect.
+
+---
+
+# FULL FLOW OF THE APP
+
+```text
+User opens page
+    ↓
+Django serves HTML
+    ↓
+User types city
+    ↓
+POST request sent
+    ↓
+views.py receives city
+    ↓
+requests.get() contacts API
+    ↓
+API returns JSON
+    ↓
+Python extracts needed data
+    ↓
+render() sends data to template
+    ↓
+HTML displays weather
+```
+
+---
+
+# MOST IMPORTANT CONCEPTS TO MASTER
+
+## Backend
+
+* request
+* response
+* POST vs GET
+* APIs
+* JSON
+* dictionaries
+
+---
+
+## Frontend
+
+* forms
+* input names
+* template variables
+* conditional rendering
+
+---
+
+# One Extremely Important Thing
+
+Your app currently has:
+
+```python
+YOUR_API_KEY
+```
+
+Hardcoding API keys is bad practice.
+
+Later you should move it into:
+
+```python
+settings.py
+```
+
+or:
+
+```text
+.env
+```
+
+using environment variables.

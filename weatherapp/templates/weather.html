@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Weather App</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-white text-black min-h-screen">
+
+<!-- MAIN WRAPPER -->
+<div class="max-w-5xl mx-auto px-5 md:px-10 py-8">
+
+   
+<form method="POST">
+  {% csrf_token %}
+   
+    <div class="mb-10">
+
+        <input
+            type="text"
+            placeholder="Search city..."
+            class="w-full h-12 px-4
+                   border border-black/15
+                   rounded-xl
+                   focus:outline-none
+                   focus:border-black
+                   transition
+                   text-sm"
+                   name="city"
+           
+        />
+
+    </div>
+
+     <div class="mb-10">
+
+
+        <button
+            type="submit"
+            class="px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition"
+        >
+            Get Weather
+        </button>
+
+    </div>
+
+    </form>
+ <!-- HEADER -->
+  {% if weather %}
+    <header class="flex items-center justify-between mb-10">
+
+        <h1 class="text-xl md:text-2xl font-semibold tracking-tight">
+            Weather
+        </h1>
+
+        <p class="text-sm text-black/50" id="city-name" data-city="{{ weather.city }}">
+            {{ weather.city }}, {{ weather.country }}
+        </p>
+
+    </header>
+
+    <!-- CURRENT WEATHER -->
+    <section class="border border-black/15 rounded-2xl p-8 animate-pulse" >
+
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-10">
+
+            <!-- LEFT -->
+            <div>
+
+                <p class="text-sm text-black/50">
+                    Today
+                </p>
+
+                <h2 class="text-6xl font-semibold mt-3 tracking-tight" id="temperature">
+                    {{ weather.temperature }}°C
+                </h2>
+
+                <p class="text-black/70 mt-2 text-sm" id="description">
+                    {{ weather.description }}
+                </p>
+
+            </div>
+
+            <!-- ICON -->
+            <div class="text-6xl">
+                <img
+                src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png"
+                class="mx-auto"
+                id="weather-icon"
+            >
+
+            </div>
+
+            <!-- DETAILS -->
+            <div class="text-sm space-y-2 text-black/70">
+
+                <p>Humidity: <span class="text-black" id="humidity">{{ weather.humidity }}%</span></p>
+                <p>Wind: <span class="text-black" id="wind">{{ weather.wind }}km/h</span></p>
+                <p>Pressure: <span class="text-black" id="pressure">{{ weather.pressure }} hPa</span></p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="mt-10 grid grid-cols-2 md:grid-cols-5 gap-4">
+{% for day in forecast %}
+        <div class="border border-black/15 rounded-xl p-4 text-center">
+            <p class="text-xs text-black/50">{{ day.f_date }}</p>
+            <div class="my-2"><img
+                src="https://openweathermap.org/img/wn/{{ day.f_icon }}@2x.png"
+                class="mx-auto" id="forecast-icon-{{ forloop.counter }}"></div>
+            <p class="font-medium" id="forecast-temperature-{{ forloop.counter }}">{{ day.f_temperature }}°C</p>
+            <p class="font-medium" id="forecast-description-{{ forloop.counter }}">{{ day.f_description }}</p>
+        </div>
+{% endfor %}
+    </section>
+
+    <!-- EXTRA INFO -->
+    <section class="mt-10 grid md:grid-cols-3 gap-4">
+
+        <div class="border border-black/15 rounded-xl p-5">
+            <p class="text-xs text-black/50">Sunrise</p>
+            <p class="text-xl font-semibold mt-2">06:42</p>
+        </div>
+
+        <div class="border border-black/15 rounded-xl p-5">
+            <p class="text-xs text-black/50">Sunset</p>
+            <p class="text-xl font-semibold mt-2">18:51</p>
+        </div>
+
+        <div class="border border-black/15 rounded-xl p-5">
+            <p class="text-xs text-black/50">UV Index</p>
+            <p class="text-xl font-semibold mt-2">6 (High)</p>
+        </div>
+
+    </section>
+{% endif %}
+</div>
+<script>
+
+async function autoUpdateWeather() {
+
+    const cityElement = document.getElementById("city-name");
+
+    if (!cityElement) return;
+
+    const city = cityElement.dataset.city;
+
+    try {
+
+        const response = await fetch(
+            `/api/weather/?city=${city}`
+        );
+
+        const data = await response.json();
+
+        // CURRENT WEATHER UPDATE
+
+        document.getElementById("temperature").innerText =
+            data.weather.temperature + "°C";
+
+        document.getElementById("description").innerText =
+            data.weather.description;
+
+        document.getElementById("humidity").innerText =
+            data.weather.humidity + "%";
+
+        document.getElementById("wind").innerText =
+            data.weather.wind + " km/h";
+
+        document.getElementById("pressure").innerText =
+            data.weather.pressure + " hPa";
+
+        document.getElementById("weather-icon").src =
+            `https://openweathermap.org/img/wn/${data.weather.icon}@4x.png`;
+
+        console.log("Weather updated");
+
+    } catch (error) {
+
+        console.log("Auto update failed:", error);
+
+    }
+}
+
+
+// UPDATE EVERY 5 MINUTES
+setInterval(autoUpdateWeather, 100000);
+
+</script>
+</body>
+</html>

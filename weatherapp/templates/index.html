@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Modern Weather App</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+
+        body {
+            background:
+            linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.5)),
+            url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=2070');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .glass {
+            backdrop-filter: blur(14px);
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.18);
+        }
+
+    </style>
+
+</head>
+
+<body class="min-h-screen flex items-center justify-center px-4 text-white">
+
+    <div class="glass w-full max-w-md rounded-3xl p-8 shadow-2xl">
+
+        <h1 class="text-4xl font-bold text-center mb-8 tracking-wide">
+            Weather App
+        </h1>
+
+        <form method="POST" class="flex gap-3 mb-8">
+
+            {% csrf_token %}
+
+            <input
+                type="text"
+                name="city"
+                placeholder="Enter city..."
+                required
+                class="flex-1 px-4 py-3 rounded-xl bg-white/20 outline-none border border-white/20 placeholder:text-gray-200 text-white"
+            >
+
+            <button
+                type="submit"
+                class="bg-white text-black px-5 py-3 rounded-xl font-semibold hover:scale-105 transition duration-300"
+            >
+                Search
+            </button>
+
+        </form>
+
+        {% if weather %}
+
+        <div class="text-center animate-pulse">
+
+            <h2 class="text-3xl font-bold">
+                {{ weather.city }}, {{ weather.country }}
+            </h2>
+
+            <img
+                src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png"
+                class="mx-auto"
+            >
+
+            <h3 class="text-6xl font-extrabold mb-2">
+                {{ weather.temperature }}°C
+            </h3>
+
+            <p class="capitalize text-xl mb-6 text-gray-200">
+                {{ weather.description }}
+            </p>
+
+            <div class="grid grid-cols-2 gap-4 mt-6">
+
+                <div class="bg-white/10 rounded-2xl p-4">
+                    <p class="text-sm text-gray-300">Humidity</p>
+                    <h4 class="text-2xl font-bold">
+                        {{ weather.humidity }}%
+                    </h4>
+                </div>
+
+                <div class="bg-white/10 rounded-2xl p-4">
+                    <p class="text-sm text-gray-300">Wind Speed</p>
+                    <h4 class="text-2xl font-bold">
+                        {{ weather.wind }} km/h
+                    </h4>
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</body>
+
+</html>

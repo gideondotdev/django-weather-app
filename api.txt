@@ -1,0 +1,4 @@
+gideons_weather_api=53fa78b53c1986581da62e30aa3bf73e
+current_weather_data=https://api.openweathermap.org/data/2.5/weather?lat={lat}&lon={lon}&appid={API key}
+built in api call by city name=https://api.openweathermap.org/data/2.5/weather?q={city name}&appid={API key}
+or https://api.openweathermap.org/data/2.5/weather?q={city name},{country code}&appid={API key} or https://api.openweathermap.org/data/2.5/weather?q={city name},{state code},{country code}&appid={API key}
